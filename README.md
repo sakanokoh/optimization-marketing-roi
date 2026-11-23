@@ -15,7 +15,7 @@ The project works on six sources that share common keys (`campaign_id`, `channel
 | `events.csv` | user actions during each visit |
 | `orders.csv` | orders and refunds |
 
-The data is simulated and reproducible. How it is built is described in [docs/data_generation.md](docs/data_generation.md).
+The data is simulated and reproducible. Like real exports, it contains quality issues: duplicates, inconsistent values, missing values, late events, test records. How it is built is described in [docs/data_generation.md](docs/data_generation.md).
 
 ## Getting started
 
@@ -23,25 +23,26 @@ Requires Python 3.10 or later.
 
 ```bash
 git clone https://github.com/sakanokoh/optimization-marketing-roi.git
-cd marketing-roi
+cd optimization-marketing-roi
 pip install -r requirements.txt
 python src/main.py
 ```
 
-The files are written to `raw_data/` (about 200 MB, around 25 seconds). This folder is not versioned: the command rebuilds exactly the same files on any machine.
+The files are written to `raw_data/` (about 275 MB, around one minute). This folder is not versioned: the command rebuilds exactly the same files on any machine.
 
 Options:
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--seed` | 42 | seed of the random generator; same seed, same files |
-| `--users` | 20000 | number of CRM contacts |
+| `--users` | 50000 | number of CRM contacts |
 | `--output` | `raw_data/` | output folder |
+| `--no-issues` | off | write the clean data, without quality issues |
 
-For a lighter dataset during development:
+To also get the clean version, for example to check a cleaning step against it:
 
 ```bash
-python src/main.py --users 5000 --output test_data
+python src/main.py --no-issues --output clean_data
 ```
 
 ## Project structure

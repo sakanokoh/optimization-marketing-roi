@@ -36,7 +36,7 @@ def random_date(rng, start: date, end: date) -> date:
     return start + timedelta(days=rng.randint(0, (end - start).days))
 
 
-def generate_crm(n_users: int = 20000, seed: int = SEED) -> pd.DataFrame:
+def generate_crm(n_users: int = 50000, seed: int = SEED) -> pd.DataFrame:
     """CRM before the quarter. customer_status is updated later from the orders."""
     rng = make_rng(seed, "crm")
 

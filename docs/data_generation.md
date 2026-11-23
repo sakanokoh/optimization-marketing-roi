@@ -1,51 +1,21 @@
 # Data generation
 
-The pipeline needs input data that looks like what a marketing team actually works with. Since no real data is available, it is simulated. Each file mimics the export of a real system:
+No real marketing data is available, so the six sources are simulated. Each file reproduces the export of the system that would hold it in a company:
 
-| File | Source system | Content |
-| --- | --- | --- |
-| `crm.csv` | CRM (HubSpot, Salesforce...) | known contacts, leads and customers |
-| `ads.csv` | ad platforms (Google Ads, Meta Ads, LinkedIn Ads) | daily impressions, clicks and cost |
-| `budget.csv` | marketing finance | planned budget per campaign and channel |
-| `sessions.csv` | web tracking tool (GA4, Segment...) | one row per website visit, with its traffic source |
-| `events.csv` | web tracking tool | one row per action during a visit; streamed through Kafka later |
-| `orders.csv` | shop backend database | orders and refunds; the source of truth for revenue |
+| File | Source system |
+| --- | --- |
+| `crm.csv` | CRM |
+| `ads.csv` | ad platforms |
+| `budget.csv` | marketing finance |
+| `sessions.csv` | website tracking |
+| `events.csv` | website tracking |
+| `orders.csv` | shop database |
 
-The files share keys (`campaign_id`, `channel`, `user_id`, `session_id`, `order_id`), so they can be joined to measure the revenue and ROI of each campaign and channel.
+The simulated period is Q4 2025, from 2025-10-01 to 2025-12-31.
 
-## Run it
+The data is first generated clean and consistent. Quality issues are then added on top of it, as found in real exports (see [Quality issues](#quality-issues)).
 
-```bash
-pip install -r requirements.txt
-python src/main.py
-```
-
-The six files are written to `raw_data/`, replacing any previous version. With the default settings this takes about 25 seconds and produces around 200 MB, mostly `events.csv`.
-
-`raw_data/` is listed in `.gitignore`: the files are not committed (`events.csv` is above GitHub's 100 MB limit) and anyone can rebuild them with the command above.
-
-### Options
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--seed` | 42 | starting point of the random generator; same seed, same files |
-| `--users` | 20000 | number of CRM contacts; traffic coming from known users grows with it |
-| `--output` | `raw_data/` | folder where the files are written |
-
-Example: `python src/main.py --users 5000 --output test_data` builds a smaller dataset in `test_data/`, handy for quick tests.
-
-## Reproducibility
-
-With the same seed and options, the script produces byte-identical files on any machine:
-
-- each generator draws from its own `random.Random` instance, seeded from the global seed and the dataset name (`"42-crm"`, `"42-ads"`, `"42-traffic"`). Editing one generator does not change the output of the others;
-- ids (sessions, visitors, orders) come from the seeded generator, never from `uuid.uuid4()`;
-- names come from fixed lists in `generate_crm.py` rather than Faker, whose output changes between versions;
-- output paths are resolved from the script location, not from the current directory.
-
-To check: generate twice and compare with `sha256sum raw_data/*`.
-
-## Structure
+## Code
 
 ```
 src/
@@ -53,35 +23,46 @@ src/
   generate_crm.py       crm.csv
   generate_ads.py       ads.csv, budget.csv
   generate_traffic.py   sessions.csv, events.csv, orders.csv
-  main.py               runs everything in the right order
-raw_data/               generated files (not versioned)
+  quality_issues.py     quality issues added to the clean data
+  main.py               entry point
 ```
 
-Generation order: CRM, then ads, then traffic (which needs the ad clicks and the CRM contacts), then an update of `customer_status` in the CRM from the orders.
+`main.py` runs the steps in this order:
 
-Simulated period: Q4 2025 (2025-10-01 to 2025-12-31).
+1. CRM contacts;
+2. ad performance and budgets;
+3. website traffic, built from the ad clicks and the CRM contacts;
+4. update of `customer_status` in the CRM from the orders;
+5. quality issues (skipped with `--no-issues`).
 
-## Datasets
+## Reproducibility
 
-### crm.csv
+With the same seed and options, the generation produces byte-identical files on any machine:
+
+- each step draws from its own `random.Random` instance, seeded from the global seed and the step name (`"42-crm"`, `"42-ads"`, `"42-traffic"`, `"42-quality"`). Changing one step does not change the output of the others, and the clean data is the same with or without quality issues;
+- ids (sessions, visitors, orders) come from the seeded generator, never from `uuid.uuid4()`;
+- names come from fixed lists in the code rather than from a fake data library, whose output changes between versions;
+- output paths are resolved from the script location, not from the current directory.
+
+## crm.csv
 
 | Column | Description |
 | --- | --- |
 | user_id | `U000001`, ... |
 | first_name, last_name | from West African name lists, first name consistent with gender |
-| email | `first.last<n>@example.com`, unique |
-| signup_date | account creation date; empty for a contact without an account (newsletter, form) |
+| email | `first.last<n>@example.com` |
+| signup_date | account creation date; empty for a contact without an account |
 | country | 16 West African countries, weighted (Senegal 20 %, Côte d'Ivoire 12 %, ...) |
 | gender | `M` or `F` |
 | customer_status | `lead` or `customer`, as of the end of the quarter |
 
 - 70 % of contacts have an account, created between 2024-01-01 and 2025-12-31.
-- 35 % of the accounts created before the quarter already belong to customers.
+- 35 % of the accounts created before the quarter belong to existing customers.
 - A lead who places a completed order during the quarter becomes a customer.
 
-### ads.csv
+## ads.csv
 
-One row per campaign, channel and day, as reported by the ad platforms.
+One row per campaign, channel and day.
 
 | Column | Description |
 | --- | --- |
@@ -92,12 +73,12 @@ One row per campaign, channel and day, as reported by the ad platforms.
 | clicks | clicks on the ad |
 | cost | amount spent that day, EUR |
 
-| Campaign | Dates | Channels |
-| --- | --- | --- |
-| C1 Winter Sale | Dec 1 - Dec 31 | google, facebook, instagram |
-| C2 New Product | Oct 15 - Dec 31 | all four |
-| C3 Retargeting | Oct 1 - Dec 31 | google, facebook |
-| C4 Brand Awareness | Oct 1 - Nov 30 | facebook, instagram, linkedin |
+| Campaign | Dates | Channels | Goal |
+| --- | --- | --- | --- |
+| C1 Winter Sale | Dec 1 - Dec 31 | google, facebook, instagram | sales during the end-of-year sales period |
+| C2 New Product | Oct 15 - Dec 31 | google, facebook, instagram, linkedin | launch and sell a new product |
+| C3 Retargeting | Oct 1 - Dec 31 | google, facebook | bring back people who visited without buying |
+| C4 Brand Awareness | Oct 1 - Nov 30 | facebook, instagram, linkedin | make the brand known, not direct sales |
 
 | Channel | Daily impressions (avg) | CTR | CPM (EUR) |
 | --- | --- | --- | --- |
@@ -106,110 +87,131 @@ One row per campaign, channel and day, as reported by the ad platforms.
 | instagram | 18,000 | 1.5 - 3.5 % | 12 |
 | linkedin | 7,500 | 0.5 - 1.5 % | 35 |
 
-Impressions vary by ±30 % from day to day and drop by 20 % on weekends. `clicks = impressions × CTR`, `cost = impressions / 1000 × CPM` (±10 %).
+Impressions vary by ±30 % from one day to the next and drop by 20 % on weekends. `clicks = impressions × CTR` and `cost = impressions / 1000 × CPM` (±10 %).
 
-### budget.csv
+## budget.csv
 
 | Column | Description |
 | --- | --- |
 | campaign_id, channel | campaign and channel |
 | total_budget | budget planned for the whole campaign, EUR |
 
-Planned budget = real spend × 1.00 to 1.20, rounded up to the next 100 EUR. Spend never exceeds it.
+The planned budget equals the actual spend multiplied by 1.00 to 1.20, rounded up to the next 100 EUR.
 
-### sessions.csv
+## sessions.csv
 
 One row per visit.
 
 | Column | Description |
 | --- | --- |
 | session_id | visit id |
-| visitor_id | cookie id of the browser; the same person keeps the same visitor_id |
-| user_id | filled only if the visitor is logged in |
+| visitor_id | browser cookie id; a person keeps the same one across visits |
+| user_id | filled only when the visitor is logged in |
 | started_at, ended_at | first event, time the visitor left the last page |
 | channel | `google`, `facebook`, `instagram`, `linkedin` (paid), `organic`, `direct` (unpaid) |
-| campaign_id | campaign of the ad clicked, empty for unpaid traffic |
+| campaign_id | campaign of the clicked ad, empty for unpaid traffic |
 | device | `mobile` or `desktop` |
-| country | user's country if known, otherwise drawn at random |
+| country | contact's country if known, otherwise drawn at random |
 | landing_page | `/landing/<campaign>`, `/blog` (organic) or `/` (direct) |
 
-Where sessions come from:
+Visits are generated day by day, in chronological order, so that what a visitor did before can change what they do next.
 
-- **paid**: 85 to 95 % of the ad clicks of the day become a session. The rest are lost (page too slow, user going back), as in real life, where ad platform clicks and website sessions never match exactly;
-- **unpaid**: 900 to 1,300 organic and 400 to 700 direct sessions per day.
+Traffic sources:
 
-Who visits:
+- paid: 85 to 95 % of the ad clicks of the day become a session; the others never reach the site (slow page, user going back);
+- unpaid, new visits: 900 to 1,300 organic and 400 to 700 direct sessions per day;
+- unpaid, return visits: a visitor who leaves without buying comes back 1 to 7 days later with a probability that depends on how far they went: 5 % after the landing page only, 20 % after viewing a product, 40 % after adding to the cart. They come back by typing the URL (direct, 60 %) or through a search engine (organic, 40 %).
 
-- 30 % of sessions come from a CRM contact (70 % for C3 Retargeting, 50 % for direct traffic), the rest from anonymous visitors;
-- a CRM contact is identified (`user_id` filled) only if they already have an account that day;
-- device depends on the channel: 90 % mobile on instagram, 40 % on linkedin.
+Visitors:
 
-### events.csv
+- the visitor pool holds the 50,000 CRM contacts and 200,000 anonymous visitors;
+- C3 Retargeting only reaches people who visited in the last 30 days without buying;
+- for the other sources, 30 % of sessions come from a CRM contact (50 % for direct traffic), the others from anonymous visitors;
+- a CRM contact is identified only if their account exists on the day of the visit;
+- two visits of the same person never overlap: they are at least 15 minutes apart;
+- the share of mobile traffic depends on the channel, from 40 % on linkedin to 90 % on instagram.
 
-One row per action, in chronological order.
+## events.csv
+
+One row per action.
 
 | Column | Description |
 | --- | --- |
-| event_id | sequential, follows time order |
+| event_id | sequential, follows the time of the event |
 | session_id, visitor_id, user_id | same values as the session |
-| event_timestamp | `YYYY-MM-DD HH:MM:SS` |
+| event_timestamp | time of the action, `YYYY-MM-DD HH:MM:SS` |
+| received_at | time the tracking server received the event, 0 to 5 seconds later |
 | event_type | `page_view`, `add_to_cart`, `begin_checkout`, `purchase` |
 | page_url | page where the event happened |
 | order_id, revenue | only on `purchase` events |
 
-Journey of a session:
+The file is in arrival order (`received_at`), as events reach the server.
 
-1. `page_view` of the landing page;
-2. 55 % go on to view 1 to 3 product pages (`/products/p001` to `p040`);
-3. 30 % of them add a product to the cart;
-4. 60 % of those start the checkout;
-5. a logged-in visitor then buys with a probability that depends on the source: C3 75 %, C1 65 %, C2 55 %, C4 25 %, organic 60 %, direct 70 %. It is lowered on some channels (linkedin × 0.5, instagram × 0.85, facebook × 0.9) and raised by 30 % for someone who already bought before. Anonymous visitors cannot pay: an account is required.
+Journey of a visit:
 
-Each page adds a few seconds to minutes to the clock, so events of a session are always in order.
+| Step | New visit | Return visit |
+| --- | --- | --- |
+| landing page → product pages (1 to 3, `/products/p001` to `/products/p040`) | 55 % | 85 % |
+| product page → add to cart | 30 % | 45 % |
+| cart → checkout | 60 % | 60 % |
 
-### orders.csv
+At checkout, a logged-in visitor buys with a probability that depends on the source: C3 75 %, C1 65 %, C2 55 %, C4 25 %, organic 60 %, direct 70 %. It is multiplied by 0.5 on linkedin, 0.85 on instagram and 0.9 on facebook, and by 1.3 for a customer. Anonymous visitors cannot pay, an account is required.
+
+Each page adds a few seconds to a few minutes to the clock, so the events of a visit are always in order.
+
+## orders.csv
 
 | Column | Description |
 | --- | --- |
-| order_id | `ORD-` + 10 hex characters |
-| user_id | buyer, always a logged-in CRM user |
-| session_id | session in which the order was placed |
-| created_at | order time |
+| order_id | `ORD-` followed by 10 hexadecimal characters |
+| user_id | buyer |
+| session_id | visit during which the order was placed |
+| created_at | order time, `YYYY-MM-DD HH:MM:SS` |
 | amount | EUR, median around 60, capped at 500 |
 | status | `completed` or `refunded` (4 %) |
 
-5 % of orders have no `purchase` event in `events.csv`: the tracking script was blocked (ad blocker) but the order went through. Revenue measured from events is therefore slightly lower than revenue in the backend, a gap that the pipeline has to handle.
+For 5 % of orders the `purchase` event is missing from `events.csv`: the tracking was blocked by the browser while the order went through.
 
 ## Consistency rules
 
-True for every generated dataset; they can be reused as data quality tests in the pipeline:
+The clean data satisfies these rules:
 
-- every event belongs to an existing session and carries the same `user_id` as the session;
-- events of a session lie between `started_at` and `ended_at`;
-- every order belongs to a session that went through `begin_checkout`;
-- every `purchase` event points to an existing order;
-- every order is placed by a logged-in user, on or after their signup date;
-- every user with a completed order is a `customer` in the CRM;
+- every event belongs to an existing session and carries the same `visitor_id` and `user_id` as that session;
+- the events of a session lie between `started_at` and `ended_at`;
+- two sessions of the same visitor never overlap;
+- every C3 session comes from a visitor who already visited the site;
+- every order belongs to a session that reached `begin_checkout`;
+- every `purchase` event refers to an existing order;
+- every order is placed by a logged-in contact, on or after their signup date;
+- every contact with a completed order is a `customer` in the CRM;
 - paid sessions per campaign, channel and day never exceed the ad clicks;
 - the spend never exceeds the planned budget;
-- nothing falls outside 2025-10-01 / 2025-12-31.
+- all dates fall between 2025-10-01 and 2025-12-31.
 
-## Result with the default settings
+## Quality issues
 
-| File | Rows |
-| --- | --- |
-| crm.csv | 20,000 |
-| ads.csv | 772 |
-| budget.csv | 12 |
-| sessions.csv | 443,743 |
-| events.csv | 1,055,451 |
-| orders.csv | 7,970 |
+Each issue below happens in real systems. Except for the missing values, all of them can be fixed exactly: once cleaned, the data is identical to the clean version and satisfies the rules above.
 
-- 1.8 % of sessions end with an order.
-- Ad spend: 196,000 EUR. Revenue from completed orders: 520,000 EUR, a third of it from unpaid traffic.
-- ROI is very uneven: C3 Retargeting returns more than 3 times its cost on Google, C1 and C2 are slightly profitable, LinkedIn and C4 Brand Awareness lose money.
-- 359 orders (about 24,000 EUR) are missing from the tracked events.
+| File | Issue | Share | Cause | How to fix |
+| --- | --- | --- | --- | --- |
+| `crm.csv` | same person entered twice, new `user_id`, email with different capitals, no signup date | 1 % of contacts | contact created twice | compare emails in lowercase and keep the first `user_id` |
+| `crm.csv` | test accounts `qa.test1@shop-internal.test`, `qa.test2@shop-internal.test` | 2 contacts | accounts used by the team | remove the `@shop-internal.test` emails |
+| `orders.csv` | test orders of 1.00 EUR, without session | 25 orders | checkout tests in the back office | remove the orders of the test accounts |
+| `orders.csv` | `created_at` as `DD/MM/YYYY HH:MM:SS` | 3 % of orders | written by an older service | parse both formats |
+| `sessions.csv` | `channel` with capitals or spaces (`Google`, `FACEBOOK`, `instagram `) | 2 % of sessions | values typed by hand in campaign links | trim and lowercase |
+| `sessions.csv` | `country` empty | 3 % of sessions | geolocation failed | keep as unknown |
+| `sessions.csv` | `device` empty | 1 % of sessions | device not detected | keep as unknown |
+| `events.csv` | same event twice, same `event_id`, received up to 30 seconds later | 1 % of events | message delivered twice | keep one row per `event_id` |
+| `events.csv` | event received 10 minutes to 6 hours late, so out of order in the file | 0.5 % of events | phone offline | order by `event_timestamp`, not by file order |
+| `ads.csv` | row exported twice | 3 rows | export run twice | remove exact duplicates |
 
-## Next step: streaming the events
+## Number of rows with the default settings
 
-`events.csv` is the history. In real time, a Kafka producer reuses `simulate_session()` from `generate_traffic.py` and sends each event as a message, with the same fields as the CSV. Batch and streaming then share one schema.
+| File | Clean data | With quality issues |
+| --- | --- | --- |
+| crm.csv | 50,000 | 50,502 |
+| ads.csv | 772 | 775 |
+| budget.csv | 12 | 12 |
+| sessions.csv | 532,814 | 532,814 |
+| events.csv | 1,352,731 | 1,366,258 |
+| orders.csv | 8,577 | 8,602 |
