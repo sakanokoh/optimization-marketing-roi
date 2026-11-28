@@ -2,6 +2,14 @@
 
 This project measures the return on investment of marketing campaigns. It brings together ad performance, budgets, CRM contacts, website activity and orders, then computes the revenue and ROI of each campaign and channel.
 
+## Architecture
+
+![Architecture](docs/images/architecture.png)
+
+CSV exports are loaded in batch and website events are streamed through Kafka. Spark writes the raw (bronze) and cleaned (silver) layers as Delta Lake tables. dbt builds the gold layer in SQL: facts, dimensions and ROI. Airflow schedules and runs every step, and everything runs locally with Docker Compose.
+
+The choices behind this design are recorded in [docs/decisions](docs/decisions).
+
 ## Data
 
 The project works on six sources that share common keys (`campaign_id`, `channel`, `user_id`, `session_id`, `order_id`):
