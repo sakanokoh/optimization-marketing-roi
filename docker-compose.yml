@@ -1,0 +1,6 @@
+services:
+  spark:
+    build: docker/spark
+    image: marketing-roi-spark
+    volumes:
+      - .:/app

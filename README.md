@@ -27,7 +27,7 @@ The data is simulated and reproducible. Like real exports, it contains quality i
 
 ## Getting started
 
-Requires Python 3.10 or later.
+Requires Python 3.10 or later and Docker.
 
 ```bash
 git clone https://github.com/sakanokoh/optimization-marketing-roi.git
@@ -35,6 +35,14 @@ cd optimization-marketing-roi
 pip install -r requirements.txt
 python src/main.py
 ```
+
+Spark and Delta Lake run in Docker. To build the image and check that Spark can write and read a Delta table:
+
+```bash
+docker compose run --rm spark python scripts/check_delta.py
+```
+
+The output ends with a two-row table and its history (`0 | WRITE`). Delta tables are written to `lakehouse/`, which is not versioned.
 
 The files are written to `raw_data/` (about 275 MB, around one minute). This folder is not versioned: the command rebuilds exactly the same files on any machine.
 
@@ -56,7 +64,10 @@ python src/main.py --no-issues --output clean_data
 ## Project structure
 
 ```
+docker/     Docker images
 docs/       documentation
+scripts/    utility scripts
 src/        source code
 raw_data/   generated data, not versioned
+lakehouse/  Delta tables, not versioned
 ```
