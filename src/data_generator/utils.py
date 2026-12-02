@@ -14,7 +14,7 @@ END_DATE = date(2025, 12, 31)
 
 # raw_data/ is resolved from this file's location, so the scripts work
 # no matter which directory they are launched from.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DATA_DIR = PROJECT_ROOT / "raw_data"
 
 # Countries of the user base and their weight.

@@ -19,8 +19,8 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
-from generate_ads import daterange
-from utils import END_DATE, SEED, START_DATE, make_rng, make_uuid, random_country
+from .generate_ads import daterange
+from .utils import END_DATE, SEED, START_DATE, make_rng, make_uuid, random_country
 
 # Unpaid traffic per day from new visits: search engines (organic) and
 # typed URL / bookmarks (direct). Return visits come on top of it.

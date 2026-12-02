@@ -32,8 +32,8 @@ Requires Python 3.10 or later and Docker.
 ```bash
 git clone https://github.com/sakanokoh/optimization-marketing-roi.git
 cd optimization-marketing-roi
-pip install -r requirements.txt
-python src/main.py
+pip install -e .
+python -m data_generator
 ```
 
 Spark and Delta Lake run in Docker. To build the image and check that Spark can write and read a Delta table:
@@ -58,7 +58,7 @@ Options:
 To also get the clean version, for example to check a cleaning step against it:
 
 ```bash
-python src/main.py --no-issues --output clean_data
+python -m data_generator --no-issues --output clean_data
 ```
 
 ## Project structure
@@ -67,7 +67,7 @@ python src/main.py --no-issues --output clean_data
 docker/     Docker images
 docs/       documentation
 scripts/    utility scripts
-src/        source code
+src/        source code (data generator, pipeline)
 raw_data/   generated data, not versioned
 lakehouse/  Delta tables, not versioned
 ```

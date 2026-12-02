@@ -1,17 +1,17 @@
 """Generate all raw datasets in one run.
 
-    python src/main.py
-    python src/main.py --seed 7 --users 5000 --output test_data
-    python src/main.py --no-issues      # clean data, without quality issues
+    python -m data_generator
+    python -m data_generator --seed 7 --users 5000 --output test_data
+    python -m data_generator --no-issues      # clean data, without quality issues
 """
 
 import argparse
 
-from generate_ads import generate_ads
-from generate_crm import generate_crm, update_customer_status
-from generate_traffic import generate_traffic
-from quality_issues import add_quality_issues
-from utils import RAW_DATA_DIR, SEED, save_csv
+from .generate_ads import generate_ads
+from .generate_crm import generate_crm, update_customer_status
+from .generate_traffic import generate_traffic
+from .quality_issues import add_quality_issues
+from .utils import RAW_DATA_DIR, SEED, save_csv
 
 
 def main():

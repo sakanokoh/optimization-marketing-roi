@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 
 import pandas as pd
 
-from utils import END_DATE, SEED, START_DATE, make_rng
+from .utils import END_DATE, SEED, START_DATE, make_rng
 
 # CRM: the same person entered twice, with another user_id and an email
 # typed with different capitals.
