@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from utils import END_DATE, SEED, START_DATE, make_rng, random_country
+from .utils import END_DATE, SEED, START_DATE, make_rng, random_country
 
 # Local name lists instead of Faker: the output no longer depends on the
 # Faker version installed, and names match the West African user base.

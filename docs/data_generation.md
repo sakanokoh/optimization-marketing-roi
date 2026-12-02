@@ -18,16 +18,16 @@ The data is first generated clean and consistent. Quality issues are then added 
 ## Code
 
 ```
-src/
+src/data_generator/
   utils.py              seed, period, paths, countries, helpers
   generate_crm.py       crm.csv
   generate_ads.py       ads.csv, budget.csv
   generate_traffic.py   sessions.csv, events.csv, orders.csv
   quality_issues.py     quality issues added to the clean data
-  main.py               entry point
+  __main__.py           entry point, run with python -m data_generator
 ```
 
-`main.py` runs the steps in this order:
+`__main__.py` runs the steps in this order:
 
 1. CRM contacts;
 2. ad performance and budgets;
