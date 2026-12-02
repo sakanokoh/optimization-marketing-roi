@@ -7,15 +7,10 @@
 
 import argparse
 
-# from generate_ads import generate_ads
 from .generate_ads import generate_ads
-# from generate_crm import generate_crm, update_customer_status
 from .generate_crm import generate_crm, update_customer_status
-# from generate_traffic import generate_traffic
 from .generate_traffic import generate_traffic
-# from quality_issues import add_quality_issues
 from .quality_issues import add_quality_issues
-# from utils import RAW_DATA_DIR, SEED, save_csv
 from .utils import RAW_DATA_DIR, SEED, save_csv
 
 
