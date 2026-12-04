@@ -17,10 +17,9 @@ def ingest(spark, name: str, source: dict) -> int:
         spark.read
         .option("header", "true")                 # first line holds the column names
         .csv(str(PROJECT_ROOT / source["path"]))  # no schema: every column stays text
-        .withColumn("_source_file", F.input_file_name())
+        .withColumn("_source_file", F.col("_metadata.file_path"))
         .withColumn("_ingest_at", F.current_timestamp())
     )
-
 
     path = table_path("bronze", name)
     (
@@ -31,6 +30,7 @@ def ingest(spark, name: str, source: dict) -> int:
     )
 
     return spark.read.format("delta").load(path).count()
+
 
 def main():
     parser = argparse.ArgumentParser(description="Load CSV exports into the bronze layer.")
@@ -49,6 +49,7 @@ def main():
         n_rows = ingest(spark, name, sources[name])
         print(f"bronze.{name}: {n_rows} rows -> {table_path('bronze', name)}")
     spark.stop()
+
 
 if __name__ == "__main__":
     main()
