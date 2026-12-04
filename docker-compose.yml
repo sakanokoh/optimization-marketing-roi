@@ -4,3 +4,5 @@ services:
     image: marketing-roi-spark
     volumes:
       - .:/app
+    environment:
+      PYTHONPATH: /app/src
