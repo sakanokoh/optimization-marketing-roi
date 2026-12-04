@@ -1,0 +1,4 @@
+# CSV exports loaded as they are into the bronze layer.
+sources:
+  orders:
+    path: raw_data/orders.csv

@@ -29,20 +29,14 @@ The data is simulated and reproducible. Like real exports, it contains quality i
 
 Requires Python 3.10 or later and Docker.
 
+### Generate the data
+
 ```bash
 git clone https://github.com/sakanokoh/optimization-marketing-roi.git
 cd optimization-marketing-roi
 pip install -e .
 python -m data_generator
 ```
-
-Spark and Delta Lake run in Docker. To build the image and check that Spark can write and read a Delta table:
-
-```bash
-docker compose run --rm spark python scripts/check_delta.py
-```
-
-The output ends with a two-row table and its history (`0 | WRITE`). Delta tables are written to `lakehouse/`, which is not versioned.
 
 The files are written to `raw_data/` (about 275 MB, around one minute). This folder is not versioned: the command rebuilds exactly the same files on any machine.
 
@@ -61,9 +55,31 @@ To also get the clean version, for example to check a cleaning step against it:
 python -m data_generator --no-issues --output clean_data
 ```
 
+### Check the Spark environment
+
+Spark and Delta Lake run in Docker. To build the image and check that Spark can write and read a Delta table:
+
+```bash
+docker compose run --rm spark python scripts/check_delta.py
+```
+
+The output ends with a two-row table and its history (`0 | WRITE`). Delta tables are written to `lakehouse/`, which is not versioned.
+
+## Running the pipeline
+
+Load the CSV exports into the bronze layer, as Delta tables in `lakehouse/bronze/`. The sources are listed in `config/sources.yml`.
+
+```bash
+docker compose run --rm spark python -m pipeline.bronze.ingest          # every source
+docker compose run --rm spark python -m pipeline.bronze.ingest orders   # one source
+```
+
+Bronze keeps the data as it was exported: every column is read as text, and two columns are added, `_source_file` and `_ingest_at`.
+
 ## Project structure
 
 ```
+config/     pipeline configuration
 docker/     Docker images
 docs/       documentation
 scripts/    utility scripts
