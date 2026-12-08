@@ -2,3 +2,11 @@
 sources:
   orders:
     path: raw_data/orders.csv
+  ads:
+    path: raw_data/ads.csv
+  budget:
+    path: raw_data/budget.csv
+  crm:
+    path: raw_data/crm.csv
+  sessions:
+    path: raw_data/sessions.csv
