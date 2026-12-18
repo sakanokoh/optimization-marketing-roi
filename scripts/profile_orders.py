@@ -1,14 +1,17 @@
-# Here we gonna create a script for data profiling and analysis of orders data. 
-# This script will help us understand the distribution of orders, identify trends, and detect any anomalies in the dataset.
+"""Profile bronze.orders: key uniqueness, empty values, formats, amounts and links to the CRM.
+
+    docker compose run --rm spark python scripts/profile_orders.py
+"""
 
 from pyspark.sql import functions as F
 from pipeline.common.spark import get_spark
+from pipeline.common.config import table_path
 
 
 
 spark = get_spark("orders-profile")
 
-df = spark.read.format("delta").load("/app/lakehouse/bronze/orders")
+df = spark.read.format("delta").load(table_path("bronze", "orders"))
 
 # df.show()
 
@@ -50,6 +53,9 @@ no_session.groupBy("user_id").count().show()
 no_session.agg(F.sum(F.col("amount").cast("double")).alias("total_amount")).show()
 
 # 7- Do customers in the orders dataset exist in the CRM dataset?
-crm = spark.read.format("delta").load("/app/lakehouse/bronze/crm")
+crm = spark.read.format("delta").load(table_path("bronze", "crm"))
 unknown_users = df.join(crm, on="user_id", how="left_anti")
 print(f"orders whose user_id is not in the CRM: {unknown_users.count()}")
+
+
+spark.stop()
